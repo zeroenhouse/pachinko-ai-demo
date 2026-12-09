@@ -1,0 +1,109 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>需要予測・設定提案AI デモ</title><style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;color:#1b2a40;background:#f2f5fa}*{box-sizing:border-box}body{margin:0}.top{background:#08265b;color:white;padding:16px 22px}.top h1{font-size:21px;margin:0 0 5px}.top small{color:#c6d7f4}.layout{display:grid;grid-template-columns:210px 1fr;min-height:calc(100vh - 75px)}nav{background:white;border-right:1px solid #dce2eb;padding:14px;display:flex;flex-direction:column;gap:6px}button{cursor:pointer;border:1px solid #ccd7e6;border-radius:9px;background:white;color:#18335e;padding:11px;font-weight:600;text-align:left}button.active{background:#153f82;color:white;border-color:#153f82}button:hover{border-color:#417fca}main{padding:22px;max-width:1150px;width:100%}h2{font-size:23px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.card,.panel{background:white;border:1px solid #e0e6ef;border-radius:12px;padding:17px;margin-bottom:14px}.card label{display:block;font-size:12px;color:#63738b;margin-bottom:9px}.card strong{font-size:24px;color:#102f66}.panel h3{margin:0 0 14px;font-size:16px}table{border-collapse:collapse;width:100%;background:white}td,th{padding:11px 9px;text-align:left;border-bottom:1px solid #e6eaf0;font-size:13px}th{background:#eef3fa}input,select{padding:9px;border:1px solid #c9d4e5;border-radius:8px;font-size:16px;max-width:100%}input[type=range]{width:100%}.controls{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin-bottom:15px}.controls label{display:flex;gap:7px;align-items:center}.bar{height:13px;background:#e5eaf2;border-radius:7px;overflow:hidden}.fill{height:100%;background:#3277c9}.note{color:#64748b;font-size:12px}.pos{color:#16734c}.neg{color:#b52e37}#content{min-height:400px}@media(max-width:740px){.layout{display:block}nav{flex-direction:row;overflow-x:auto;position:sticky;top:0;z-index:2;padding:9px;box-shadow:0 2px 5px #0001}nav button{flex:0 0 auto;font-size:12px;padding:10px}main{padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:12px}.card strong{font-size:20px}h2{font-size:20px}.panel{overflow-x:auto}}
+.summary-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 14px}
+.summary-tabs .rate-tab{background:#e6ecf7;color:#18335e;border-color:#c9d5e8;text-align:center;min-width:90px}
+.summary-tabs .rate-tab.active{background:#002060;color:white}
+.summary-wrap{padding:0;overflow:hidden}.summary-scroll{max-width:100%;max-height:64vh;overflow:auto}
+.summary-table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-variant-numeric:tabular-nums}
+.summary-table th,.summary-table td{white-space:nowrap;font-size:13px;padding:10px 9px;min-width:66px;text-align:right;border-bottom:1px solid #e6ebf3}
+.summary-table thead th{position:sticky;top:0;z-index:3;background:#dce3f2;color:#002060;text-align:center}
+.summary-table thead tr:nth-child(2) th{top:37px}
+.summary-table th.name-col,.summary-table td.name-col{position:sticky;left:0;z-index:2;text-align:left;min-width:205px;max-width:320px;background:#fff;box-shadow:2px 0 4px #142e5110}
+.summary-table thead th.name-col{z-index:5;background:#dce3f2}
+.summary-table .store-first{border-left:2px solid #9eb0c6}
+.summary-table .group-0{background:#ecf3ff}.summary-table .group-1{background:#fff}.summary-table .group-2{background:#eaf2fa}.summary-table .group-3{background:#fff}.summary-table .group-4{background:#e9eff8}
+.summary-table thead .group-0,.summary-table thead .group-2,.summary-table thead .group-4{background:#c5d6ee}
+.summary-table tr.summary-total td{font-weight:750;border-top:2px solid #002060;border-bottom:2px solid #002060}
+.summary-table tr.summary-total td.name-col{background:#dce3f2}
+.summary-table tr.summary-rate-total td.name-col{background:#edf2f8}
+.summary-table tr.summary-category td.name-col{background:#f5f8fc;font-weight:700}
+.summary-table tr.summary-machine td.name-col{color:#465876}
+.summary-table tr.summary-machine td{font-size:12px}
+.summary-table .cat-toggle{border:none;background:transparent;box-shadow:none;color:#002060;padding:2px 4px;font-size:13px}
+.summary-table .cat-toggle:hover{text-decoration:underline}.chevron{display:inline-block;width:16px}
+.summary-table .cat-note{display:block;color:#718099;font-size:10px;font-weight:400;margin-top:3px}
+.summary-table .dim{color:#8a95a6}
+.summary-table .inline-note td{text-align:left;background:#fff9e9;color:#8a6421}
+@media(max-width:740px){.summary-table th.name-col,.summary-table td.name-col{min-width:175px;max-width:210px}.summary-scroll{max-height:60vh}}
+</style></head><body><header class="top"><h1>需要予測・設定提案AI</h1><small>○○店｜9画面操作デモ｜仮データ・仕様書検算値を区別して表示</small></header><div class="layout"><nav id="nav"></nav><main><div id="content"></div><p class="note">客数は調査時点の稼働台数。予測は試算。会員名は仮。実績未取得の指標は仮・未取得と明示しています。</p></main></div><script>
+const names=['サマリー','需要予測','台数を試す','パターン比較','設定の配分','粗利の要因','競合とのシェア','販促の効果','予測の検証'];
+const stores=['自店','競合A','競合B','競合C'],rates=['4円P','1円P','20円S','5円S','2円S'];
+const totals=[[205,420,300,340],[145,260,195,180],[336,340,250,675],[21,0,0,38],[10,0,0,12]];
+const storeTotals=[717,1066,754,840],storeCustomers=[156.7857,344.3214,214.8214,250.4643];
+const cats={'4円P':['ミドル','ライトミドル','甘デジ','海ミドル','海ライトミドル','甘海'],'1円P':['ミドル','ライトミドル','甘デジ','海ミドル','海ライトミドル','甘海'],'20円S':['ジャグラー','AT','ノーマル','30π'],'5円S':['ジャグラー','AT'],'2円S':['ジャグラー','AT']};
+const namesByCat={'20円S':['マイジャグラーV','アイムジャグラーEX','スマスロ北斗の拳','スマスロモンキーターンV','L東京喰種','Lからくりサーカス','L革命機ヴァルヴレイヴ','Lゴッドイーター','沖ドキ！GOLD','ハナハナホウオウ','ファンキージャグラー2','ゴーゴージャグラー3'],'4円P':['e東京喰種W','e牙狼12 XX-MJ','e新世紀エヴァンゲリオン17','エヴァ 未来への咆哮','Re:ゼロ 鬼がかり','eとある魔術の禁書目録3','eF.妖怪ウォッチR']};
+const releases=[
+{id:1,name:'eF.妖怪ウォッチR',maker:'SANKYO',rate:'4円P',genre:'ゲーム',level:'A（仮）',type:'新規',market:12500,own:3,other:30,units:3,price:45},
+{id:2,name:'eとある魔術の禁書目録3',maker:'藤商事',rate:'4円P',genre:'アニメ・バトル',level:'A（仮）',type:'続編',market:14500,own:1,other:14,units:1,price:45},
+{id:3,name:'e牙狼12',maker:'サンセイR&D',rate:'4円P',genre:'実写・特撮',level:'S（仮）',type:'続編',market:18000,own:1,other:null,units:1,price:45},
+{id:4,name:'P聖闘士星矢',maker:'三洋物産',rate:'4円P',genre:'アニメ・バトル',level:'S（仮）',type:'続編',market:16000,own:1,other:20,units:1,price:45},
+{id:5,name:'eゴジラ対エヴァンゲリオン2',maker:'ビスティ',rate:'4円P',genre:'特撮・ロボット',level:'S（仮）',type:'続編',market:22000,own:1,other:23,units:1,price:45},
+{id:6,name:'L新台サンプルA',maker:'メーカー仮A',rate:'20円S',genre:'アニメ・バトル',level:'B（仮）',type:'新規',market:null,own:0,other:null,units:0,price:60}
+];
+let page=0,week='2026-W48',competitor=10,threshold=16.2,selectedRate='20円S',goal=1400000,cap=20,weather='通常',plans=[[3,1,1,1,1,0],[5,2,1,2,2,0],[0,0,0,0,0,0]],categoryExpanded={},allRows=false;
+const machineNames=['マイジャグラーV','アイムジャグラーEX','スマスロ北斗の拳','スマスロモンキーターンV','L東京喰種','Lからくりサーカス','L革命機ヴァルヴレイヴ','Lゴッドイーター','ファンキージャグラー2','ゴーゴージャグラー3','沖ドキ！GOLD','ハナハナホウオウ'];
+const machines=Array.from({length:338},(_,i)=>({no:3001+i,name:machineNames[Math.floor(i/8)%machineNames.length],setting:(i%6)+1,out:Math.round(7000+(i*53)%9200),in:Math.round(6500+(i*67)%8700),price:Math.round(23000+(i*1703)%29000),gross:Math.round(1800+(i*421)%7200)}));
+const fmt=n=>Math.round(n).toLocaleString('ja-JP'),pct=n=>(n*100).toFixed(1)+'%',el=id=>document.getElementById(id);
+const box=(a,b)=>'<div class="card"><label>'+a+'</label><strong>'+b+'</strong></div>',grid=(...xs)=>'<div class="grid">'+xs.join('')+'</div>';
+const table=(heads,rows)=>'<div class="panel"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const select=(id,arr,val)=>'<select id="'+id+'">'+arr.map(x=>'<option '+(String(x)===String(val)?'selected':'')+'>'+x+'</option>').join('')+'</select>';
+const num=(id,v,min=0,max=999999)=>'<input type="number" id="'+id+'" value="'+v+'" min="'+min+'" max="'+max+'" style="width:86px">';
+const rowInput=(id,v)=>'<input class="edit" data-id="'+id+'" type="number" min="0" max="30" value="'+v+'" style="width:62px">';
+const scenario=(arr)=>{let n=arr.reduce((a,b)=>a+b,0),cost=arr.reduce((a,b,i)=>a+b*releases[i].price,0),increment=arr.reduce((a,b,i)=>a+b*(releases[i].level[0]==='S'?1.9:1.35),0),net=increment*.45,share=16.2+net*.09,profit=increment*13*22000/10000-cost;return {n,cost,increment,net,share,profit}};
+function releaseTable(mode){return table(['機種名','メーカー','版権・ジャンル','版権水準','全国販売台数','自店実績','競合計','導入台数','価格/台'],releases.map((r,i)=>[r.name,r.maker,r.genre,r.level,r.market===null?'未取得':fmt(r.market)+'台（仮）',r.own+'台',r.other===null?'未調査':r.other+'台',rowInput('u'+i,r.units),num('price'+i,r.price,0,200)+'万円']))}
+
+const summaryRates=['全体','4円P','1円P','20円S','5円S','2円S'];
+let summaryRate='全体',expandedCats={};
+const detailedDefs={
+'4円P':[
+{name:'ミドルタイプ',weight:38,children:['e東京喰種W','e牙狼12 XX-MJ','e新世紀エヴァンゲリオン17','エヴァ 未来への咆哮','P新世紀エヴァンゲリオン17','Re:ゼロ 鬼がかり2','東京喰種 デカヘソ','eとある魔術の禁書目録3','その他ミドル'],subnote:'LT3.0はこのカテゴリ内数・別途参考表示'},
+{name:'ライトミドル',weight:20,children:['SAO 夜空','eF.妖怪ウォッチR','その他ライトミドル']},
+{name:'甘デジ',weight:16,children:['その他甘デジ']},
+{name:'海 ミドル',weight:12,children:['海物語シリーズ ミドル','その他海ミドル']},
+{name:'海 ライトミドル',weight:8,children:['海物語シリーズ ライトミドル','その他海ライトミドル']},
+{name:'甘海',weight:6,children:['海物語シリーズ 甘海','その他甘海']}
+],
+'1円P':[
+{name:'ミドルタイプ',weight:30,children:['ミドル その他']},{name:'ライトミドル',weight:18,children:['ライトミドル その他']},{name:'甘デジ',weight:22,children:['甘デジ その他']},{name:'海 ミドル',weight:12,children:['海ミドル その他']},{name:'海 ライトミドル',weight:8,children:['海ライトミドル その他']},{name:'甘海',weight:10,children:['甘海 その他']}
+],
+'20円S':[
+{name:'ジャグラー',weight:32,children:['マイジャグラーV','アイムジャグラーEX','ファンキージャグラー2','ゴーゴージャグラー3','その他ジャグラー'],subnote:'マイジャグ系・アイム系・その他ジャグラーは内数'},
+{name:'AT',weight:55,children:['スマスロ北斗の拳','スマスロモンキーターンV','L東京喰種','Lからくりサーカス','L革命機ヴァルヴレイヴ','Lゴッドイーター','L新台サンプルA','L新台サンプルB','L新台サンプルC','その他AT']},
+{name:'ノーマル',weight:5,children:['ノーマル その他']},
+{name:'30π',weight:8,children:['沖ドキ！GOLD','ハナハナホウオウ','その他30π']}
+],
+'5円S':[{name:'ジャグラー',weight:35,children:['ジャグラー その他']},{name:'AT',weight:65,children:['AT その他']}],
+'2円S':[{name:'ジャグラー',weight:20,children:['ジャグラー その他']},{name:'AT',weight:80,children:['AT その他']}]
+};
+function allocate(total,weights){const w=weights.reduce((a,b)=>a+b,0);let prev=0;return weights.map((weight,i)=>{let next=i===weights.length-1?total:Math.round(total*weights.slice(0,i+1).reduce((a,b)=>a+b,0)/w);let value=next-prev;prev=next;return value})}
+function modelStores(rateIndex){return totals[rateIndex].map((t,i)=>({t,c:t*(i===0?.22:i===1?.32:i===2?.28:.29)}))}
+function modelChildData(parent,children){let weights=children.map((x,i)=>x.includes('その他')?24:Math.max(6,18-i*2));const byStore=parent.map(s=>({t:allocate(s.t,weights),c:allocate(Math.round(s.c*100),weights).map(v=>v/100)}));return children.map((n,j)=>({name:n,stores:byStore.map(s=>({t:s.t[j],c:s.c[j]}))}))}
+function summaryTableHeader(){const groupNames=['自店','競合A','競合B','競合C','市場合計'];return '<thead><tr class="summary-group"><th rowspan="2" class="name-col">カテゴリ・機種</th>'+groupNames.map((name,i)=>'<th colspan="2" class="store-group group-'+i+'">'+name+'</th>').join('')+'<th rowspan="2">客数シェア</th><th rowspan="2">台数シェア</th><th rowspan="2">自店稼働率</th><th rowspan="2">自店売上</th><th rowspan="2">自店粗利</th><th rowspan="2">進捗率</th></tr><tr>'+groupNames.map((_,i)=>'<th class="store-first group-'+i+'">客数</th><th class="group-'+i+'">台数</th>').join('')+'</tr></thead>'}
+function summaryBodyRow(label,ss,kind='',id='',note=''){const totalC=ss.reduce((a,b)=>a+b.c,0),totalT=ss.reduce((a,b)=>a+b.t,0),self=ss[0];return '<tr class="summary-'+kind+'" '+(id?'data-cat="'+id+'"':'')+'><td class="name-col">'+label+(note?'<small class="cat-note">'+note+'</small>':'')+'</td>'+ss.map((s,i)=>'<td class="store-first group-'+i+'">'+s.c.toFixed(1)+'</td><td class="group-'+i+'">'+fmt(s.t)+'</td>').join('')+'<td class="store-first group-4">'+totalC.toFixed(1)+'</td><td class="group-4">'+fmt(totalT)+'</td><td>'+pct(totalC?self.c/totalC:0)+'</td><td>'+pct(totalT?self.t/totalT:0)+'</td><td>'+pct(self.t?self.c/self.t:0)+'</td><td class="dim">未取得</td><td class="dim">未取得</td><td class="dim">—</td></tr>'}
+function summary(){let tabBar='<div class="summary-tabs" role="tablist" aria-label="貸出レート">'+summaryRates.map(n=>'<button class="rate-tab '+(summaryRate===n?'active':'')+'" data-rate="'+n+'" role="tab" aria-selected="'+(summaryRate===n)+'">'+n+'</button>').join('')+'</div>';
+let intro='<div class="panel"><h3>11月商圏分析｜レート → カテゴリ → 機種</h3><p class="note">店舗ごとに客数＋台数の2列を1セットとして色分け。カテゴリを押すと機種を展開します。LT3.0・ジャグラー系の内数は二重計上しません。レート別・カテゴリ別の数値配分は仮です。</p></div>';
+let body='';
+if(summaryRate==='全体'){
+const ss=storeTotals.map((t,i)=>({t,c:storeCustomers[i]}));
+body+=summaryBodyRow('全体合計（仕様書検算値）',ss,'total');
+rates.forEach((r,ri)=>{const data=modelStores(ri);body+=summaryBodyRow('↳ '+r+' 合計（仮）',data,'rate-total')});
+}else{
+const ri=rates.indexOf(summaryRate),base=modelStores(ri);body+=summaryBodyRow(summaryRate+' 合計',base,'total');
+const defs=detailedDefs[summaryRate];const weights=defs.map(d=>d.weight);
+const storeParts=base.map(s=>({ts:allocate(s.t,weights),cs:allocate(Math.round(s.c*100),weights).map(v=>v/100)}));
+defs.forEach((d,j)=>{const catStore=storeParts.map(a=>({t:a.ts[j],c:a.cs[j]}));const catId=summaryRate+':'+j;const isOpen=!!expandedCats[catId];body+=summaryBodyRow('<button class="cat-toggle" data-summary-cat="'+catId+'" aria-expanded="'+isOpen+'"><span class="chevron">'+(isOpen?'▼':'▶')+'</span> '+d.name+'</button>',catStore,'category',catId,d.subnote||'');if(isOpen){const children=modelChildData(catStore,d.children);children.forEach(m=>{body+=summaryBodyRow('　↳ '+m.name,m.stores,'machine')});if(summaryRate==='4円P'&&d.name==='ミドルタイプ'){body+='<tr class="inline-note"><td colspan="17">参考：LT3.0はミドルタイプの内数（合計に重複加算しない）</td></tr>'}if(summaryRate==='20円S'&&d.name==='ジャグラー'){body+='<tr class="inline-note"><td colspan="17">参考：マイジャグ・アイム・それ以外のジャグラーはジャグラーの内数</td></tr>'}}})
+}
+return grid(box('自店総台数（仕様書検算値）','717台'),box('自店調査客数（仕様書検算値）','156.79人'),box('商圏全体客数（仕様書検算値）','966.39人'),box('客数シェア','16.2%'))+intro+tabBar+'<div class="panel summary-wrap"><div class="summary-scroll"><table class="summary-table">'+summaryTableHeader()+'<tbody>'+body+'</tbody></table></div></div><p class="note">※ 0.5円以下P・1.25円Pは調査値未取得のため非表示。カテゴリー・機種の配分値は架空のUI確認用であり、実際の調査結果ではありません。</p>'
+}
+function demand(){let a=scenario(releases.map(r=>r.units));return '<div class="panel"><h3>同週発売の全機種を一括入力</h3><label>導入週 '+select('week',['2026-W48','2026-W49','2026-W50'],week)+'</label><p class="note">メーカー・版権水準・全国販売台数はデモ用の仮情報。実際の販売台数は発売情報と照合後に確定。版権水準はタイトル・ジャンル・続編性からの暫定分類。</p></div>'+releaseTable()+grid(box('導入合計',a.n+'台'),box('機械代合計',fmt(a.cost)+'万円'),box('客数純増（仮）',a.net.toFixed(1)+'人'),box('13週機械代控除後粗利（仮）',fmt(a.profit)+'万円'))}
+function sensitivity(){let a=scenario(releases.map(r=>r.units));return '<div class="panel controls"><label>競合導入台数 '+num('competitor',competitor,0,40)+'</label></div>'+releaseTable()+grid(box('自店導入合計',a.n+'台'),box('競合導入合計',competitor+'台'),box('推定シェア（仮）',(a.share-competitor*.01).toFixed(2)+'%'),box('投資後粗利（仮）',fmt(a.profit)+'万円'))+table(['自店導入台数（全機種計）','競合10台時のシェア（仮）','投資後粗利（仮）'],[0,5,10,15,20,30].map(n=>[n,(16.2+n*.12-.1).toFixed(2)+'%',fmt(n*17-60*n)+'万円']))}
+function patterns(){let x='<div class="panel"><label>シェア下限 '+num('threshold',threshold,0,100)+'%</label><p class="note">各案で同時導入する複数機種の台数を編集。初期KPIは13週間の機械代控除後粗利。</p></div>';plans.forEach((p,k)=>{let a=scenario(p);x+='<div class="panel"><h3>'+['A','B','C'][k]+'案｜'+a.n+'台｜機械代'+fmt(a.cost)+'万円｜予測シェア'+a.share.toFixed(2)+'%｜13週粗利'+fmt(a.profit)+'万円 <span class="'+(a.share>=threshold?'pos':'neg')+'">'+(a.share>=threshold?'シェア条件達成':'シェア下限未達')+'</span></h3>'+table(['機種名','メーカー','導入台数','単価（仮）'],releases.map((r,i)=>[r.name,r.maker,rowInput('p'+k+'_'+i,p[i]),r.price+'万円']))+'</div>'});return x}
+function settings(){let list=machines.filter(m=>selectedRate==='20円S'||(selectedRate==='5円S'?m.no%8===0:m.no%16===0));let visible=allRows?list:list.slice(0,40);let sum=machines.reduce((a,m)=>a+m.gross,0);return '<div class="panel controls"><label>貸出レート '+select('selectedRate',['20円S','5円S','2円S'],selectedRate)+'</label><label>翌日粗利目標（円） '+num('goal',goal,0,10000000)+'</label><label>高設定比率上限（%） '+num('cap',cap,0,100)+'</label></div>'+grid(box('20円S 全338台','338台'),box('全338台のイン枚数',fmt(machines.reduce((a,m)=>a+m.in,0))+'枚'),box('全338台の売上見込（仮）',fmt(machines.reduce((a,m)=>a+m.price,0))+'円'),box('全338台の粗利見込（仮）',fmt(sum)+'円'))+'<div class="panel"><h3>台番号別設定提案｜'+list.length+'台（表示'+visible.length+'台）</h3><button id="allRows">'+(allRows?'先頭40台のみ表示':'全台を表示')+'</button><p class="note">全338台を保持。設定1〜6・イン枚数・アウト・売上・粗利は仮値。機械割マスター未照合のため実際の設定推奨ではありません。</p></div>'+table(['台番号','機種','イン枚数（仮）','アウト（仮）','売上見込（仮）','粗利見込（仮）','設定案'],visible.map((m,i)=>[m.no,m.name,fmt(m.in),fmt(m.out),fmt(m.price)+'円',fmt(m.gross)+'円',select('set'+m.no,[1,2,3,4,5,6],m.setting)]))}
+function causes(){let r=[['マイジャグラーV','20円S',+48,'アウト増','高稼働機種の台数維持。設定配分の適正化'],['スマスロ北斗の拳','20円S',-24,'アウト減','前週の競合導入状況を確認し減台候補を検討'],['L東京喰種','20円S',+31,'台粗利増','増台は投資回収13週で再判定'],['e東京喰種W','4円P',-19,'玉粗利低下','稼働と粗利の両面から運用見直し'],['エヴァ 未来への咆哮','4円P',+12,'アウト増','継続運用。週次で支持率を監視'],['その他','複数',-12,'構成差','個別機種に分解して再評価']];return grid(box('前月粗利（仮）','2,414万円'),box('当月粗利（仮）','2,450万円'),box('増減（仮）','+36万円'),box('分析対象','機種×レート'))+table(['機種','レート','粗利差（万円）','要因','改善提案'],r.map(x=>[x[0],x[1],(x[2]>0?'+':'')+x[2],x[3],x[4]]))+'<div class="panel"><h3>要因分解の考え方</h3>アウト差 × 前期玉粗利 ＋ 当期アウト × 玉粗利差。表の数値・提案はデモ用の仮説であり実績分析結果ではありません。</div>'}
+function shares(){let rows=[];rates.forEach((r,i)=>{let t=totals[i];rows.push([r,'合計',...t,t.reduce((a,b)=>a+b,0),pct(t[0]/t.reduce((a,b)=>a+b,0))]);cats[r].forEach((c,j)=>{let div=cats[r].length;rows.push([r,'↳ '+c,...t.map(n=>Math.round(n/div)),Math.round(t.reduce((a,b)=>a+b,0)/div),pct(t[0]/t.reduce((a,b)=>a+b,0))])})});return '<div class="panel"><h3>自店・競合3店 × レート × 機種カテゴリ</h3><p class="note">各店のカテゴリ別台数はUI確認用の仮配分。客数・支持率は商圏調査データ取り込み後に確定。</p></div>'+table(['レート','機種カテゴリ','自店 台数','競合A 台数','競合B 台数','競合C 台数','市場 台数','自店台数シェア'],rows)}
+function promo(){let k=weather==='通常'?1:weather==='雨'?.93:.86;return '<div class="panel"><label>天候（仮シナリオ） '+select('weather',['通常','雨','雪'],weather)+'</label></div>'+grid(box('客数補正（仮）',pct(k)),box('予測客数（仮）',(156.8*k).toFixed(1)+'人'))+table(['販促','客数増減（仮）'],[['3のつく日','+8.4%'],['取材','+4.1%'],['新台入替','+12.5%']])}
+function validation(){return table(['検証','状態','注記'],[['K1 商圏4店集計','仕様書検算値を表示','実際のセル再検算は未実施'],['K2 カテゴリ内数','要検証','内数の二重計上を防止'],['K3 配列表台数','不一致','717台と716台の1台差'],['K4 予算','未取得','予算を捏造しない'],['K5 台粗利','差異あり','定義の照合が必要'],['K6 シェア','部分検証','16.2%'],['K7 CSV期間補','未検証','集計期間を照合'],['K8 高貸S台数','差異あり','334台と336台'],['K9 機械割','未検証','全台照合が必要']])}
+const views=[summary,demand,sensitivity,patterns,settings,causes,shares,promo,validation];
+function render(){el('nav').innerHTML=names.map((n,i)=>'<button class="'+(i===page?'active':'')+'" data-page="'+i+'">'+(i+1)+'. '+n+'</button>').join('');el('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{page=+b.dataset.page;render()});el('content').innerHTML='<h2>'+names[page]+'</h2>'+views[page]();const bind=(id,fn)=>{if(el(id))el(id).onchange=e=>{fn(e.target.value);render()}};bind('week',v=>week=v);bind('competitor',v=>competitor=+v);bind('threshold',v=>threshold=+v);bind('selectedRate',v=>{selectedRate=v;allRows=false});bind('goal',v=>goal=+v);bind('cap',v=>cap=+v);bind('weather',v=>weather=v);releases.forEach((r,i)=>{bind('price'+i,v=>r.price=+v)});document.querySelectorAll('input.edit').forEach(e=>e.onchange=()=>{let id=e.dataset.id;if(id[0]==='u')releases[+id.slice(1)].units=+e.value;else{let [k,i]=id.slice(1).split('_').map(Number);plans[k][i]=+e.value}render()});if(el('allRows'))el('allRows').onclick=()=>{allRows=!allRows;render()};document.querySelectorAll('[data-rate]').forEach(b=>b.onclick=()=>{summaryRate=b.dataset.rate;render()});document.querySelectorAll('[data-summary-cat]').forEach(b=>b.onclick=()=>{const k=b.dataset.summaryCat;expandedCats[k]=!expandedCats[k];render()});machines.forEach(m=>bind('set'+m.no,v=>m.setting=+v));}
+render();
+</script></body></html>
